@@ -1,0 +1,11 @@
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid transparent; border-radius: 999px; padding: 13px 19px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: transform 160ms ease, background 160ms ease, border-color 160ms ease; }
+.button:hover:not(:disabled) { transform: translateY(-2px); }
+.button:disabled { cursor: not-allowed; opacity: .55; }
+.primary { background: #191817; color: #fff; }
+.primary:hover:not(:disabled) { background: #8174dd; }
+.secondary { border-color: #dedbd5; background: #fff; color: #191817; }
+.secondary:hover:not(:disabled) { border-color: #191817; }
+.option { width: 100%; justify-content: space-between; border-color: #e7e5e0; border-radius: 13px; background: #fff; color: #191817; padding: 16px 18px; text-align: left; }
+.option:hover:not(:disabled) { border-color: #8174dd; background: #f7f5ff; }
+.correct { border-color: #b5dfc3; background: #eaf8ee; color: #2f7546; }
+.incorrect { border-color: #f1c1c3; background: #fff0f0; color: #a34e52; }

@@ -1,96 +1,67 @@
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
+'use client';
 
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+
+import { Button } from '../../../components/ui/Button';
 import styles from './page.module.css';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://quiz-app-api-yb4y.onrender.com/api';
+
 const categories = {
-  technology: {
-    name: 'Technology',
-    description: 'Programming, software, AI, and the web.',
-    detail: 'Explore the ideas and tools shaping the digital world.',
-    color: 'violet',
-    icon: '</>',
-  },
-  science: {
-    name: 'Science',
-    description: 'Explore the world through physics, biology, and chemistry.',
-    detail: 'Test your understanding of the world around you.',
-    color: 'blue',
-    icon: '✦',
-  },
-  history: {
-    name: 'History',
-    description: 'People, places, and moments that shaped our world.',
-    detail: 'Travel through the events that made the world we know today.',
-    color: 'amber',
-    icon: '◈',
-  },
-  sports: {
-    name: 'Sports',
-    description: 'Test your knowledge across the world of competition.',
-    detail: 'From legendary athletes to unforgettable moments.',
-    color: 'green',
-    icon: '↗',
-  },
-  'general-knowledge': {
-    name: 'General knowledge',
-    description: 'A little bit of everything for curious minds.',
-    detail: 'A broad mix of questions to keep your curiosity moving.',
-    color: 'rose',
-    icon: '?',
-  },
-  business: {
-    name: 'Business',
-    description: 'Companies, markets, leadership, and entrepreneurship.',
-    detail: 'Challenge yourself on the decisions and ideas behind business.',
-    color: 'cyan',
-    icon: '↗',
-  },
+  technology: { name: 'Technology', description: 'Programming, software, AI, and the web.', color: 'violet', icon: '</>' },
+  science: { name: 'Science', description: 'Explore the world through physics, biology, and chemistry.', color: 'blue', icon: '✦' },
+  history: { name: 'History', description: 'People, places, and moments that shaped our world.', color: 'amber', icon: '◈' },
+  sports: { name: 'Sports', description: 'Test your knowledge across the world of competition.', color: 'green', icon: '↗' },
+  'general-knowledge': { name: 'General knowledge', description: 'A little bit of everything for curious minds.', color: 'rose', icon: '?' },
+  business: { name: 'Business', description: 'Companies, markets, leadership, and entrepreneurship.', color: 'cyan', icon: '↗' },
 } as const;
 
-type CategorySlug = keyof typeof categories;
+type Question = { id: string; type: 'single-choice' | 'short-answer'; prompt: string; points: number; options: Array<{ id: string; label: string }> };
+type Feedback = { correct: boolean; score: number; explanation: string; isComplete: boolean; totalScore: number; maxScore: number; nextQuestion: Question | null };
 
-export function generateStaticParams() {
-  return Object.keys(categories).map((category) => ({ category }));
-}
+export default function CategoryPage() {
+  const params = useParams<{ category: string }>();
+  const category = categories[params.category as keyof typeof categories];
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [answer, setAnswer] = useState('');
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-export default async function CategoryPage({
-  params,
-}: {
-  params: Promise<{ category: string }>;
-}) {
-  const { category } = await params;
-  const selectedCategory = categories[category as CategorySlug];
+  useEffect(() => { if (category) void startQuiz(); }, [category]);
 
-  if (!selectedCategory) {
-    notFound();
+  async function startQuiz() {
+    setLoading(true); setError('');
+    try {
+      const response = await fetch(`${API_URL}/quizzes/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ categorySlug: params.category }) });
+      if (!response.ok) throw new Error('Unable to start this quiz.');
+      const result = await response.json() as { attemptId: string; question: Question };
+      setAttemptId(result.attemptId); setQuestion(result.question); setFeedback(null); setAnswer('');
+    } catch (startError) { setError(startError instanceof Error ? startError.message : 'Unable to start this quiz.'); }
+    finally { setLoading(false); }
   }
 
-  return (
-    <main className={styles.page}>
-      <nav className={styles.nav} aria-label="Main navigation">
-        <Link className={styles.brand} href="/" aria-label="Quiz home">
-          <span className={styles.brandMark}>Q</span>
-          <span>quiz</span>
-        </Link>
-        <Link className={styles.backLink} href="/">
-          ← All categories
-        </Link>
-      </nav>
+  async function submitAnswer() {
+    if (!attemptId || !question || !answer || submitting) return;
+    setSubmitting(true); setError('');
+    try {
+      const response = await fetch(`${API_URL}/quizzes/${attemptId}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ questionId: question.id, response: question.type === 'single-choice' ? { optionId: answer } : { text: answer } }) });
+      if (!response.ok) { const body = await response.json() as { message?: string }; throw new Error(body.message ?? 'Unable to submit your answer.'); }
+      setFeedback(await response.json() as Feedback);
+    } catch (submitError) { setError(submitError instanceof Error ? submitError.message : 'Unable to submit your answer.'); }
+    finally { setSubmitting(false); }
+  }
 
-      <section className={styles.hero}>
-        <div className={`${styles.categoryIcon} ${styles[selectedCategory.color]}`}>
-          {selectedCategory.icon}
-        </div>
-        <p className={styles.eyebrow}>Category challenge</p>
-        <h1>{selectedCategory.name}</h1>
-        <p className={styles.description}>{selectedCategory.description}</p>
-        <p className={styles.detail}>{selectedCategory.detail}</p>
-        <button className={styles.primaryButton} type="button" disabled>
-          Start quiz <span aria-hidden="true">→</span>
-        </button>
-        <p className={styles.comingSoon}>Quiz sessions are coming next.</p>
-      </section>
-    </main>
-  );
+  function continueQuiz() {
+    if (!feedback || feedback.isComplete) return;
+    setQuestion(feedback.nextQuestion); setFeedback(null); setAnswer('');
+  }
+
+  if (!category) return <main className={styles.page}><section className={styles.center}><h1>Category not found</h1><Link href="/">Back to categories</Link></section></main>;
+
+  return <main className={styles.page}><nav className={styles.nav} aria-label="Main navigation"><Link className={styles.brand} href="/" aria-label="Quiz home"><span className={styles.brandMark}>Q</span><span>quiz</span></Link><Link className={styles.backLink} href="/">← All categories</Link></nav><section className={styles.quizShell}><div className={`${styles.categoryIcon} ${styles[category.color]}`}>{category.icon}</div><p className={styles.eyebrow}>{feedback ? 'Answer review' : 'Category challenge'}</p><h1>{category.name}</h1><p className={styles.description}>{category.description}</p>{loading ? <div className={styles.status}>Preparing your questions…</div> : error ? <div className={styles.status}><p>{error}</p><Button onClick={() => void startQuiz()}>Try again</Button></div> : feedback ? <div className={styles.feedback}><div className={feedback.correct ? styles.feedbackCorrect : styles.feedbackIncorrect}>{feedback.correct ? 'Correct' : 'Not quite'} <strong>+{feedback.score} pts</strong></div><p className={styles.explanation}>{feedback.explanation}</p>{feedback.isComplete ? <div className={styles.result}><span>Your final score</span><strong>{feedback.totalScore} / {feedback.maxScore}</strong><Button onClick={() => void startQuiz()}>Play again</Button></div> : <Button onClick={continueQuiz}>Next question <span aria-hidden="true">→</span></Button>}</div> : question ? <div className={styles.questionCard}><div className={styles.questionMeta}><span>Question</span><span>{question.points} {question.points === 1 ? 'point' : 'points'}</span></div><h2>{question.prompt}</h2>{question.type === 'single-choice' ? <div className={styles.options}>{question.options.map((option) => <Button key={option.id} variant="option" className={answer === option.id ? styles.selectedOption : ''} onClick={() => setAnswer(option.id)}>{option.label}<span aria-hidden="true">{answer === option.id ? '✓' : '○'}</span></Button>)}</div> : <textarea className={styles.answerInput} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer…" rows={4} />}{question.type === 'short-answer' && <p className={styles.answerHint}>Answers are matched without worrying about capitalization.</p>}<Button disabled={!answer || submitting} onClick={() => void submitAnswer()}>{submitting ? 'Checking…' : 'Submit answer'} <span aria-hidden="true">→</span></Button></div> : null}</section></main>;
 }

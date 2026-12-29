@@ -13,7 +13,7 @@ const pool = new Pool({
 });
 
 try {
-  for (const migration of ['001_init.sql', '002_seed.sql', '003_admin.sql']) {
+  for (const migration of ['001_init.sql', '002_seed.sql', '003_admin.sql', '004_quiz_attempts.sql']) {
     const filePath = join(process.cwd(), 'apps/api/src/database/migrations', migration);
     await pool.query(await readFile(filePath, 'utf8'));
     console.log(`Applied ${migration}`);
