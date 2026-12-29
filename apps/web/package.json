@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "vercel-build": "cd ../.. && npx nx build domain && cd apps/web && next build"
+    "vercel-build": "cd ../.. && npx tsc -p libs/quiz/domain/tsconfig.lib.json && cd apps/web && next build"
   },
   "dependencies": {
     "@org/domain": "file:../../libs/quiz/domain",
