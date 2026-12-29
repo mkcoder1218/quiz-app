@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: quiz-app-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npx nx build api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
