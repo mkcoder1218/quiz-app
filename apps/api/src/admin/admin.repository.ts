@@ -67,7 +67,7 @@ export class AdminRepository {
        SELECT created.id, option_data.label, option_data.is_correct, option_data.sort_order
        FROM created CROSS JOIN jsonb_to_recordset($8::jsonb) AS option_data(label text, is_correct boolean, sort_order integer)`,
       [input.categoryId, input.type, input.prompt, input.explanation, input.difficulty, input.points,
-        JSON.stringify({ acceptedAnswers: input.acceptedAnswers ?? [] }), JSON.stringify(input.options ?? [])],
+        JSON.stringify({ acceptedAnswers: input.acceptedAnswers ?? [], gradingMode: input.gradingMode, modelAnswer: input.modelAnswer, rubric: input.rubric }), JSON.stringify(input.options ?? [])],
     );
   }
 
@@ -77,7 +77,7 @@ export class AdminRepository {
         difficulty = $5, points = $6, config = $7::jsonb, updated_at = NOW()
        WHERE id = $8 RETURNING id`,
       [input.categoryId, input.type, input.prompt, input.explanation, input.difficulty, input.points,
-        JSON.stringify({ acceptedAnswers: input.acceptedAnswers ?? [] }), id],
+        JSON.stringify({ acceptedAnswers: input.acceptedAnswers ?? [], gradingMode: input.gradingMode, modelAnswer: input.modelAnswer, rubric: input.rubric }), id],
     );
 
     if (!updated[0]) return false;

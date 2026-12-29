@@ -14,5 +14,10 @@ export class QuizService {
     return this.quizRepository.submitAnswer(attemptId, questionId, response);
   }
 
+  rateSelfReview(attemptId: string, questionId: string, rating: string) {
+    if (!attemptId || !questionId) throw new BadRequestException('Attempt and question are required.');
+    return this.quizRepository.rateSelfReview(attemptId, questionId, rating);
+  }
+
   getResult(attemptId: string) { return this.quizRepository.getResult(attemptId); }
 }

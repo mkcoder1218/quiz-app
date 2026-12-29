@@ -39,6 +39,12 @@
 .feedback { display: grid; gap: 19px; text-align: center; }
 .feedbackCorrect, .feedbackIncorrect { display: flex; justify-content: space-between; border-radius: 13px; padding: 15px 18px; font-size: 13px; font-weight: 600; }
 .feedbackCorrect { background: #eaf8ee; color: #2f7546; } .feedbackIncorrect { background: #fff0f0; color: #a34e52; }
+.reviewNotice, .modelAnswer, .rubric { display: grid; gap: 7px; border-radius: 14px; padding: 17px; text-align: left; }
+.reviewNotice { background: #f7f5ff; color: #4e477d; } .reviewNotice span { color: #7770a5; font-size: 12px; }
+.modelAnswer { border: 1px solid #d9d2ff; background: #fff; } .rubric { border: 1px solid #e7e5e0; background: #fafaf9; }
+.modelAnswer span, .rubric span { color: #8d8981; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.modelAnswer p, .rubric p { margin: 0; color: #4c4842; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+.ratingActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
 .feedbackCorrect strong, .feedbackIncorrect strong { font-weight: 700; }
 .explanation { margin: 0 auto; color: #625e57; font-size: 15px; line-height: 1.7; }
 .feedback > .button { justify-self: center; }

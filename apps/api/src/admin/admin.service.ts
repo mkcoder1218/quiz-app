@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AdminRepository } from './admin.repository';
-import type { QuestionInput } from './admin.types';
+import type { LongAnswerGradingMode, QuestionInput } from './admin.types';
 
 @Injectable()
 export class AdminService {
@@ -35,7 +35,7 @@ export class AdminService {
     const value = input as Record<string, unknown>;
     const type = value.type;
     const difficulty = value.difficulty;
-    if (!['single-choice', 'short-answer'].includes(String(type))) throw new BadRequestException('Question type is invalid.');
+    if (!['single-choice', 'short-answer', 'long-answer'].includes(String(type))) throw new BadRequestException('Question type is invalid.');
     if (!['easy', 'medium', 'hard'].includes(String(difficulty))) throw new BadRequestException('Difficulty is invalid.');
     const prompt = String(value.prompt ?? '').trim();
     const explanation = String(value.explanation ?? '').trim();
@@ -54,6 +54,13 @@ export class AdminService {
     const acceptedAnswers = Array.isArray(value.acceptedAnswers)
       ? value.acceptedAnswers.map(String).map((answer) => answer.trim()).filter(Boolean)
       : [];
+    const gradingMode = String(value.gradingMode ?? 'self-review');
+    const modelAnswer = String(value.modelAnswer ?? '').trim();
+    const rubric = String(value.rubric ?? '').trim();
+
+    if (!['self-review', 'admin-review', 'ai-score'].includes(gradingMode)) {
+      throw new BadRequestException('Long-answer grading mode is invalid.');
+    }
 
     if (type === 'single-choice' && (options.length < 2 || options.filter((option) => option.isCorrect).length !== 1)) {
       throw new BadRequestException('Single-choice questions need at least two options and one correct answer.');
@@ -61,7 +68,10 @@ export class AdminService {
     if (type === 'short-answer' && acceptedAnswers.length === 0) {
       throw new BadRequestException('Short-answer questions need at least one accepted answer.');
     }
+    if (type === 'long-answer' && (!modelAnswer || !rubric)) {
+      throw new BadRequestException('Long-answer questions need a model answer and rubric.');
+    }
 
-    return { categoryId, type: type as QuestionInput['type'], prompt, explanation, difficulty: difficulty as QuestionInput['difficulty'], points, acceptedAnswers, options };
+    return { categoryId, type: type as QuestionInput['type'], prompt, explanation, difficulty: difficulty as QuestionInput['difficulty'], points, acceptedAnswers, gradingMode: gradingMode as LongAnswerGradingMode, modelAnswer, rubric, options };
   }
 }

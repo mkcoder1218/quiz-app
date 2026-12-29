@@ -16,7 +16,8 @@ export interface AdminRequest extends Request {
   admin?: AdminIdentity;
 }
 
-export type ManagedQuestionType = 'single-choice' | 'short-answer';
+export type ManagedQuestionType = 'single-choice' | 'short-answer' | 'long-answer';
+export type LongAnswerGradingMode = 'self-review' | 'admin-review' | 'ai-score';
 
 export interface QuestionOptionInput {
   label: string;
@@ -31,5 +32,8 @@ export interface QuestionInput {
   difficulty: 'easy' | 'medium' | 'hard';
   points: number;
   acceptedAnswers?: string[];
+  gradingMode?: LongAnswerGradingMode;
+  modelAnswer?: string;
+  rubric?: string;
   options?: QuestionOptionInput[];
 }

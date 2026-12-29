@@ -18,6 +18,11 @@ export class QuizController {
     return this.quizService.submitAnswer(attemptId, String(body.questionId ?? ''), body.response);
   }
 
+  @Post('quizzes/:attemptId/answers/:questionId/self-rate')
+  selfRate(@Param('attemptId') attemptId: string, @Param('questionId') questionId: string, @Body() body: { rating?: string }) {
+    return this.quizService.rateSelfReview(attemptId, questionId, String(body.rating ?? ''));
+  }
+
   @Get('quizzes/:attemptId/result')
   getResult(@Param('attemptId') attemptId: string) { return this.quizService.getResult(attemptId); }
 }
