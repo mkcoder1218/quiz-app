@@ -26,6 +26,22 @@ FROM categories c JOIN (VALUES
 ) AS seed(slug,type,prompt,explanation,difficulty,points) ON c.slug=seed.slug
 WHERE NOT EXISTS (SELECT 1 FROM questions q WHERE q.category_id=c.id AND q.prompt=seed.prompt);
 
+UPDATE questions
+SET config = jsonb_build_object('acceptedAnswers', CASE prompt
+  WHEN 'What does HTTP stand for?' THEN jsonb_build_array('Hypertext Transfer Protocol')
+  WHEN 'In which year did the Berlin Wall fall?' THEN jsonb_build_array('1989')
+  WHEN 'What sport is played at Wimbledon?' THEN jsonb_build_array('Tennis')
+  WHEN 'What is the term for revenue minus expenses?' THEN jsonb_build_array('Profit', 'Net income')
+  ELSE COALESCE(config->'acceptedAnswers', '[]'::jsonb)
+END)
+WHERE type = 'short-answer'
+  AND prompt IN (
+    'What does HTTP stand for?',
+    'In which year did the Berlin Wall fall?',
+    'What sport is played at Wimbledon?',
+    'What is the term for revenue minus expenses?'
+  );
+
 INSERT INTO question_options (question_id, label, is_correct, sort_order)
 SELECT q.id, option_data.label, option_data.is_correct, option_data.sort_order
 FROM questions q JOIN (VALUES
