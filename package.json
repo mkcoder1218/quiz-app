@@ -2,7 +2,9 @@
   "name": "@org/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "db:migrate": "node scripts/database.mjs"
+  },
   "private": true,
   "devDependencies": {
     "@eslint/js": "^10.0.0",
@@ -12,8 +14,8 @@
     "@nx/eslint": "24.2.0",
     "@nx/eslint-plugin": "24.2.0",
     "@nx/js": "24.2.0",
-    "@nx/nest": "24.2.0",
-    "@nx/next": "24.2.0",
+    "@nx/nest": "^24.2.0",
+    "@nx/next": "^24.2.0",
     "@nx/node": "24.2.0",
     "@nx/web": "24.2.0",
     "@nx/webpack": "24.2.0",

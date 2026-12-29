@@ -5,9 +5,11 @@ services:
     plan: free
     region: frankfurt
     buildCommand: npm install --include=dev --no-audit --no-fund && npx nx build api
-    startCommand: node apps/api/dist/main.js
+    startCommand: node scripts/database.mjs && node apps/api/dist/main.js
     healthCheckPath: /api
     autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
+      - key: WEB_ORIGIN
+        value: https://quiz-app-web-codemk1218-gmailcoms-projects.vercel.app
