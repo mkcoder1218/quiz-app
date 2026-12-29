@@ -1,0 +1,145 @@
+.page {
+  min-height: 100vh;
+  background: #fafaf9;
+  color: #191817;
+}
+
+.nav {
+  display: flex;
+  width: min(1160px, calc(100% - 48px));
+  height: 88px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+}
+
+.brandMark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 9px;
+  background: #191817;
+  color: #fff;
+  font-size: 15px;
+}
+
+.backLink {
+  color: #77736c;
+  font-size: 13px;
+}
+
+.backLink:hover {
+  color: #191817;
+}
+
+.hero {
+  display: flex;
+  min-height: calc(100vh - 88px);
+  align-items: center;
+  flex-direction: column;
+  padding: 70px 24px 100px;
+  text-align: center;
+}
+
+.categoryIcon {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  margin-bottom: 25px;
+  border-radius: 18px;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.violet { background: #eeebff; color: #7869d4; }
+.blue { background: #e5f2ff; color: #4d91d1; }
+.amber { background: #fff3d8; color: #c28b21; }
+.green { background: #e5f5eb; color: #4c9d69; }
+.rose { background: #ffebec; color: #d7767a; }
+.cyan { background: #e1f5f3; color: #4a9f9b; }
+
+.eyebrow {
+  margin: 0 0 14px;
+  color: #8d8981;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: clamp(52px, 8vw, 88px);
+  font-weight: 500;
+  letter-spacing: -0.085em;
+  line-height: 0.95;
+}
+
+.description {
+  max-width: 460px;
+  margin: 25px 0 0;
+  color: #77736c;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.detail {
+  margin: 8px 0 0;
+  color: #aaa59e;
+  font-size: 13px;
+}
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 32px;
+  border: 0;
+  border-radius: 999px;
+  padding: 14px 18px 14px 21px;
+  background: #191817;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.primaryButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+
+.primaryButton span {
+  font-size: 18px;
+  line-height: 0;
+}
+
+.comingSoon {
+  margin: 13px 0 0;
+  color: #aaa59e;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .nav {
+    width: min(100% - 32px, 520px);
+    height: 72px;
+  }
+
+  .hero {
+    min-height: calc(100vh - 72px);
+    padding-top: 55px;
+  }
+}
