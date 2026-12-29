@@ -3,9 +3,10 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from '../database/database.module';
 import { QuizModule } from '../quiz/quiz.module';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
-  imports: [DatabaseModule, QuizModule],
+  imports: [DatabaseModule, QuizModule, AdminModule],
   controllers: [AppController],
   providers: [AppService],
 })
