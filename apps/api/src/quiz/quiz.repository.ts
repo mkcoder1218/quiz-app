@@ -72,7 +72,13 @@ export class QuizRepository {
         `INSERT INTO attempts (quiz_id, total_score, max_score) VALUES ($1, 0, $2) RETURNING id`,
         [quiz.rows[0].id, maxScore],
       );
-      return { attemptId: attempt.rows[0].id, categoryName: category[0].name, totalQuestions: questions.length, question: questions[0] };
+      return {
+        attemptId: attempt.rows[0].id,
+        categoryName: category[0].name,
+        totalQuestions: questions.length,
+        maxScore,
+        question: questions[0],
+      };
     });
   }
 

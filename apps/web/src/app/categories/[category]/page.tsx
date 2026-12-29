@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { Button } from '../../../components/ui/Button';
+import { MetricCard } from '../../../components/ui/MetricCard';
 import styles from './page.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'https://quiz-app-api-yb4y.onrender.com/api';
@@ -19,6 +20,7 @@ const categories = {
 } as const;
 
 type Question = { id: string; type: 'single-choice' | 'short-answer'; prompt: string; points: number; options: Array<{ id: string; label: string }> };
+type QuizStart = { attemptId: string; question: Question; totalQuestions: number; maxScore: number };
 type Feedback = { correct: boolean; score: number; explanation: string; isComplete: boolean; totalScore: number; maxScore: number; nextQuestion: Question | null };
 
 export default function CategoryPage() {
@@ -28,6 +30,11 @@ export default function CategoryPage() {
   const [question, setQuestion] = useState<Question | null>(null);
   const [answer, setAnswer] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [totalQuestions, setTotalQuestions] = useState(0);
+  const [answeredQuestions, setAnsweredQuestions] = useState(0);
+  const [correctAnswers, setCorrectAnswers] = useState(0);
+  const [totalScore, setTotalScore] = useState(0);
+  const [maxScore, setMaxScore] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -39,8 +46,9 @@ export default function CategoryPage() {
     try {
       const response = await fetch(`${API_URL}/quizzes/start`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ categorySlug: params.category }) });
       if (!response.ok) throw new Error('Unable to start this quiz.');
-      const result = await response.json() as { attemptId: string; question: Question };
+      const result = await response.json() as QuizStart;
       setAttemptId(result.attemptId); setQuestion(result.question); setFeedback(null); setAnswer('');
+      setTotalQuestions(result.totalQuestions); setAnsweredQuestions(0); setCorrectAnswers(0); setTotalScore(0); setMaxScore(result.maxScore);
     } catch (startError) { setError(startError instanceof Error ? startError.message : 'Unable to start this quiz.'); }
     finally { setLoading(false); }
   }
@@ -51,7 +59,8 @@ export default function CategoryPage() {
     try {
       const response = await fetch(`${API_URL}/quizzes/${attemptId}/answers`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ questionId: question.id, response: question.type === 'single-choice' ? { optionId: answer } : { text: answer } }) });
       if (!response.ok) { const body = await response.json() as { message?: string }; throw new Error(body.message ?? 'Unable to submit your answer.'); }
-      setFeedback(await response.json() as Feedback);
+      const result = await response.json() as Feedback;
+      setFeedback(result); setAnsweredQuestions((current) => current + 1); setCorrectAnswers((current) => current + (result.correct ? 1 : 0)); setTotalScore(result.totalScore); setMaxScore(result.maxScore);
     } catch (submitError) { setError(submitError instanceof Error ? submitError.message : 'Unable to submit your answer.'); }
     finally { setSubmitting(false); }
   }
@@ -63,5 +72,28 @@ export default function CategoryPage() {
 
   if (!category) return <main className={styles.page}><section className={styles.center}><h1>Category not found</h1><Link href="/">Back to categories</Link></section></main>;
 
-  return <main className={styles.page}><nav className={styles.nav} aria-label="Main navigation"><Link className={styles.brand} href="/" aria-label="Quiz home"><span className={styles.brandMark}>Q</span><span>quiz</span></Link><Link className={styles.backLink} href="/">← All categories</Link></nav><section className={styles.quizShell}><div className={`${styles.categoryIcon} ${styles[category.color]}`}>{category.icon}</div><p className={styles.eyebrow}>{feedback ? 'Answer review' : 'Category challenge'}</p><h1>{category.name}</h1><p className={styles.description}>{category.description}</p>{loading ? <div className={styles.status}>Preparing your questions…</div> : error ? <div className={styles.status}><p>{error}</p><Button onClick={() => void startQuiz()}>Try again</Button></div> : feedback ? <div className={styles.feedback}><div className={feedback.correct ? styles.feedbackCorrect : styles.feedbackIncorrect}>{feedback.correct ? 'Correct' : 'Not quite'} <strong>+{feedback.score} pts</strong></div><p className={styles.explanation}>{feedback.explanation}</p>{feedback.isComplete ? <div className={styles.result}><span>Your final score</span><strong>{feedback.totalScore} / {feedback.maxScore}</strong><Button onClick={() => void startQuiz()}>Play again</Button></div> : <Button onClick={continueQuiz}>Next question <span aria-hidden="true">→</span></Button>}</div> : question ? <div className={styles.questionCard}><div className={styles.questionMeta}><span>Question</span><span>{question.points} {question.points === 1 ? 'point' : 'points'}</span></div><h2>{question.prompt}</h2>{question.type === 'single-choice' ? <div className={styles.options}>{question.options.map((option) => <Button key={option.id} variant="option" className={answer === option.id ? styles.selectedOption : ''} onClick={() => setAnswer(option.id)}>{option.label}<span aria-hidden="true">{answer === option.id ? '✓' : '○'}</span></Button>)}</div> : <textarea className={styles.answerInput} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer…" rows={4} />}{question.type === 'short-answer' && <p className={styles.answerHint}>Answers are matched without worrying about capitalization.</p>}<Button disabled={!answer || submitting} onClick={() => void submitAnswer()}>{submitting ? 'Checking…' : 'Submit answer'} <span aria-hidden="true">→</span></Button></div> : null}</section></main>;
+  const progress = totalQuestions ? Math.round((answeredQuestions / totalQuestions) * 100) : 0;
+  const accuracy = answeredQuestions ? Math.round((correctAnswers / answeredQuestions) * 100) : 0;
+  const currentQuestion = feedback?.isComplete ? totalQuestions : Math.min(answeredQuestions + 1, totalQuestions);
+
+  return <main className={styles.page}>
+    <nav className={styles.nav} aria-label="Main navigation"><Link className={styles.brand} href="/" aria-label="Quiz home"><span className={styles.brandMark}>Q</span><span>quiz</span></Link><Link className={styles.backLink} href="/">← All categories</Link></nav>
+    <section className={styles.quizShell}>
+      <div className={`${styles.categoryIcon} ${styles[category.color]}`}>{category.icon}</div>
+      <p className={styles.eyebrow}>{feedback ? 'Answer review' : 'Category challenge'}</p>
+      <h1>{category.name}</h1>
+      <p className={styles.description}>{category.description}</p>
+      {loading ? <div className={styles.status}>Preparing your questions…</div> : error ? <div className={styles.status}><p>{error}</p><Button onClick={() => void startQuiz()}>Try again</Button></div> : <div className={styles.quizLayout}>
+        <aside className={styles.scoreboard} aria-label="Live scoreboard">
+          <div className={styles.scoreboardHeader}><div><p className={styles.panelEyebrow}>Live scoreboard</p><h2>Your progress</h2></div><span className={styles.liveBadge}>Live</span></div>
+          <div className={styles.scoreValue}><span>Current score</span><strong>{totalScore}<small> / {maxScore}</small></strong></div>
+          <div className={styles.progressBlock}><div className={styles.progressMeta}><span>Question {currentQuestion} of {totalQuestions}</span><span>{progress}%</span></div><div className={styles.progressTrack} role="progressbar" aria-label="Quiz progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><span style={{ width: `${progress}%` }} /></div></div>
+          <div className={styles.metricsGrid}><MetricCard label="Answered" value={`${answeredQuestions}/${totalQuestions}`} /><MetricCard label="Correct" value={correctAnswers} /><MetricCard label="Accuracy" value={`${accuracy}%`} /></div>
+        </aside>
+        <div className={styles.questionColumn}>
+          {feedback ? <div className={styles.feedback}><div className={feedback.correct ? styles.feedbackCorrect : styles.feedbackIncorrect}>{feedback.correct ? 'Correct' : 'Not quite'} <strong>+{feedback.score} pts</strong></div><p className={styles.explanation}>{feedback.explanation}</p>{feedback.isComplete ? <div className={styles.result}><span>Quiz complete</span><strong>{feedback.totalScore} / {feedback.maxScore}</strong><p>{correctAnswers} of {totalQuestions} answers correct · {accuracy}% accuracy</p><Button onClick={() => void startQuiz()}>Play again</Button></div> : <Button onClick={continueQuiz}>Next question <span aria-hidden="true">→</span></Button>}</div> : question ? <div className={styles.questionCard}><div className={styles.questionMeta}><span>Question {currentQuestion}</span><span>{question.points} {question.points === 1 ? 'point' : 'points'}</span></div><h2>{question.prompt}</h2>{question.type === 'single-choice' ? <div className={styles.options}>{question.options.map((option) => <Button key={option.id} variant="option" className={answer === option.id ? styles.selectedOption : ''} onClick={() => setAnswer(option.id)}>{option.label}<span aria-hidden="true">{answer === option.id ? '✓' : '○'}</span></Button>)}</div> : <textarea className={styles.answerInput} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="Type your answer…" rows={4} />}{question.type === 'short-answer' && <p className={styles.answerHint}>Answers are matched without worrying about capitalization.</p>}<Button disabled={!answer || submitting} onClick={() => void submitAnswer()}>{submitting ? 'Checking…' : 'Submit answer'} <span aria-hidden="true">→</span></Button></div> : null}
+        </div>
+      </div>}
+    </section>
+  </main>;
 }
